@@ -54,7 +54,7 @@ const bn=n=>String(n??'').replace(/\d/g,d=>B[d]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const ST={want:'পড়তে চাই',reading:'বর্তমানে পড়ছি',read:'পড়েছি',wish:'উইশলিস্ট'};
 const stars=n=>'★'.repeat(n||0)+'☆'.repeat(5-(n||0));
-let exps=[],cands=[],comments=[],coll=[],prices=[],rep=null,bonly=false,reqs=[],msgs=[],dp=null,me=null,users={},books=[],shelf=[],feed=[],follows=[],route=['feed'],unsubs=[];
+let pnotes=[],exps=[],cands=[],comments=[],coll=[],prices=[],rep=null,bonly=false,reqs=[],msgs=[],dp=null,me=null,users={},books=[],shelf=[],feed=[],follows=[],route=['feed'],unsubs=[];
 const toast=t=>{const e=$('#tag');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)};
 function ago(t){const s=(Date.now()-t)/1e3;if(s<60)return'এইমাত্র';if(s<3600)return bn(Math.floor(s/60))+' মিনিট আগে';if(s<86400)return bn(Math.floor(s/3600))+' ঘণ্টা আগে';if(s<604800)return bn(Math.floor(s/86400))+' দিন আগে';return bn(new Date(t).toLocaleDateString('en-GB'))}
 const ava=(u,uid)=>u?.photo?`<img class="av" src="${u.photo}" onclick="go('profile','${uid}')">`:`<div class="av" onclick="go('profile','${uid}')">${esc((u?.name||'?')[0])}</div>`;
@@ -100,25 +100,27 @@ sub(query(collection(db,'requests'),where('from','==',u.uid)),s=>{rA=s.docs.map(
 sub(query(collection(db,'requests'),where('to','==',u.uid)),s=>{rB=s.docs.map(d=>({id:d.id,...d.data()}));mr()});
 sub(query(collection(db,'messages'),where('members','array-contains',u.uid)),s=>{msgs=s.docs.map(d=>({id:d.id,...d.data()}));render()});
 sub(query(collection(db,'expenses'),where('uid','==',u.uid)),s=>{exps=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+sub(query(collection(db,'pnotes'),where('uid','==',u.uid)),s=>{pnotes=s.docs.map(d=>({id:d.id,...d.data()}));render()});
 sub(collection(db,'comments'),s=>{comments=s.docs.map(d=>({id:d.id,...d.data()}));render()});
 sub(collection(db,'coll'),s=>{coll=s.docs.map(d=>({id:d.id,...d.data()}));render()});
 sub(query(collection(db,'prices'),where('uid','==',u.uid)),s=>{prices=s.docs.map(d=>({id:d.id,...d.data()}));render()});
 shell()});
 // ===== কাঠামো =====
 const TABS=[['feed','🏠 ফিড'],['search','🔎 বই খুঁজুন'],['mine','📖 আমার বই'],['coll','🗂️ সংগ্রহ'],['exp','💸 খরচ'],['people','👥 মানুষ'],['reqs','🔔 অনুরোধ'],['chats','💬 বার্তা']];
-function shell(){$('#app').innerHTML=`<header><div class="wrap"><div class="top"><h2>📚 বইয়ের রাজ্য</h2><button id="ib" class="btn sm" style="display:none" onclick="inst()">অ্যাপ ইন্সটল করুন</button><div id="me"></div></div><div class="nav" id="nav"></div></div></header>
+function shell(){$('#app').innerHTML=`<header><div class="wrap"><div class="top"><h2>📚 বইয়ের রাজ্য</h2><button id="bell" class="btn sm g" onclick="go('notif')">🔔</button><button id="ib" class="btn sm" style="display:none" onclick="inst()">অ্যাপ ইন্সটল করুন</button><div id="me"></div></div><div class="nav" id="nav"></div></div></header>
 <div class="menu" id="menu"></div><div class="wrap" id="view"></div><div class="modal" id="md" onclick="if(event.target==this)closeM()"><div class="sheet" id="sh"></div></div>
 <button class="btn fab" onclick="bookForm()">＋</button>`;render()}
-window.go=(...r)=>{route=r;$('#menu')?.classList.remove('show');render();scrollTo(0,0)};
+window.go=(...r)=>{if(r[0]=='chats'||r[0]=='chat')localStorage.rrChatSeen=Date.now();route=r;$('#menu')?.classList.remove('show');render();scrollTo(0,0)};
 window.closeM=()=>$('#md').classList.remove('show');
 const modal=h=>{$('#sh').innerHTML=h;$('#md').classList.add('show')};
 function render(){if(!me||!$('#view'))return;const m=users[me.uid]||{name:me.displayName};
 $('#me').innerHTML=me.guest?'<button class="btn sm" onclick="authView(\'in\')">🔑 লগ ইন</button>':m.photo?`<img class="av" src="${m.photo}" onclick="menu()">`:`<div class="av" onclick="menu()">${esc((m.name||'?')[0])}</div>`;
-$('#nav').innerHTML=(me.guest?TABS.filter(t=>['search','coll'].includes(t[0])):TABS).map(([k,l])=>`<button class="${route[0]==k?'act':''}" onclick="go('${k}')">${l}${k=='reqs'&&inc().length?' ('+bn(inc().length)+')':''}</button>`).join('');
+$('#nav').innerHTML=(me.guest?TABS.filter(t=>['search','coll'].includes(t[0])):TABS).map(([k,l])=>`<button class="${route[0]==k?'act':''}" onclick="go('${k}')">${l}${k=='chats'&&unread()?' ('+bn(unread())+')':''}${k=='reqs'&&inc().length?' ('+bn(inc().length)+')':''}</button>`).join('');
 $('#menu').innerHTML=`<a onclick="go('profile','${me.uid}')">👤 আমার প্রোফাইল</a><a onclick="go('mine')">📖 আমার বই</a><a onclick="go('people')">👥 মানুষ খুঁজুন</a><a onclick="go('reqs')">🔔 বন্ধু ও অনুরোধ</a><a onclick="go('chats')">💬 বার্তা</a><a onclick="editProfile()">✏️ প্রোফাইল সম্পাদনা</a><a onclick="toggleLight()">🌗 আলো / অন্ধকার থিম</a><div class="sw">${COL.map(c=>`<i style="background:${c}" onclick="setAc('${c}')"></i>`).join('')}</div><a onclick="logout()">🚪 সাইন আউট</a>`;
 const act=document.activeElement,aid=act&&act.id,av=act&&act.value,ss=act&&act.selectionStart;
-const v=({exp:vExp,coll:vColl,reqs:vReqs,chats:vChats,chat:vChat,feed:vFeed,search:vSearch,mine:vMine,people:vPeople,profile:vProfile,book:vBook}[route[0]]||vFeed);$('#view').innerHTML=v(route[1]);
+const v=({notif:vNotif,exp:vExp,coll:vColl,reqs:vReqs,chats:vChats,chat:vChat,feed:vFeed,search:vSearch,mine:vMine,people:vPeople,profile:vProfile,book:vBook}[route[0]]||vFeed);$('#view').innerHTML=v(route[1]);
 if(aid){const e=document.getElementById(aid);if(e&&e.tagName!='BUTTON'){e.value=av;e.focus();try{e.setSelectionRange(ss,ss)}catch(x){}}}
+$('#bell').style.display=me.guest?'none':'';if(!me.guest){const n=notifs().filter(x=>x.at>seen()).length;$('#bell').textContent='🔔'+(n?' '+bn(n):'')}
 const st=matchMedia('(display-mode: standalone)').matches;$('#ib').style.display=(dp||/iPhone|iPad/.test(navigator.userAgent))&&!st?'':'none';const fa=document.querySelector('.fab');if(fa)fa.style.display=me.guest?'none':''}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;render()});
 window.inst=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null;render()}else toast('Safari-র শেয়ার বাটন → "হোম স্ক্রিনে যোগ করুন"')};
@@ -154,6 +156,7 @@ ${b.summary?`<p>${esc(b.summary)}</p>`:''}<div>${stBtns(b)}</div><div style="mar
 ${o?.status=='wish'?`<div class="row" style="margin-top:8px"><input id="pr" type="number" placeholder="দাম ৳ (শুধু আপনি দেখবেন)" value="${prices.find(p=>p.id==me.uid+'_'+id)?.price||''}"><button class="btn sm" onclick="savePrice('${id}')">দাম সেভ</button></div>`:''}<div style="margin-top:10px"><b>আপনার রেটিং:</b> <span class="star s">${[1,2,3,4,5].map(n=>`<span onclick="rate('${id}',${n})">${n<=(o?.rating||0)?'★':'☆'}</span>`).join('')}</span></div>
 <textarea id="rv" rows="3" placeholder="আপনার রিভিউ লিখুন…">${esc(o?.review||'')}</textarea><button class="btn" onclick="saveRev('${id}')">রিভিউ সেভ করুন</button>
 <button class="btn g sm" onclick="bookForm('${id}')" style="margin-left:6px">✏️ তথ্য সংশোধন</button></div>
+${me.guest||!o?'':`<div class="card"><b>ব্যক্তিগত নোট (শুধু আপনি দেখবেন)</b><input id="pq2" placeholder="প্রিয় লাইন" value="${esc(pnotes.find(p=>p.id==me.uid+'_'+id)?.quote||'')}"><textarea id="pn2" rows="3" placeholder="নোট">${esc(pnotes.find(p=>p.id==me.uid+'_'+id)?.notes||'')}</textarea><button class="btn sm" onclick="savePNote('${id}')">নোট সেভ</button></div>`}
 <h3 style="margin:18px 0 6px">সবার রিভিউ (${bn(revs.length)})</h3>`+revs.map(s=>revCard(s)).join('')}
 window.rate=async(bid,n)=>{await setSt(bid,my(bid)?.status||'read');await updateDoc(doc(db,'shelf',me.uid+'_'+bid),{rating:n});setDoc(doc(db,'feed',me.uid+'_r'+bid+'_'+Date.now()),{uid:me.uid,uname:users[me.uid]?.name||'',bookId:bid,type:'rating',rating:n,at:Date.now(),likes:[]})};
 window.saveRev=async bid=>{const t=$('#rv').value.trim();if(!my(bid))await setSt(bid,'read');await updateDoc(doc(db,'shelf',me.uid+'_'+bid),{review:t,uname:users[me.uid]?.name||''});if(t)setDoc(doc(db,'feed',me.uid+'_v'+bid+'_'+Date.now()),{uid:me.uid,uname:users[me.uid]?.name||'',bookId:bid,type:'review',text:t,rating:my(bid)?.rating||0,at:Date.now(),likes:[]});toast('✓ রিভিউ সেভ হয়েছে')};
@@ -173,6 +176,7 @@ let pt='reading';
 function vProfile(uid){const u=users[uid]||{name:'…'},mine=uid==me.uid,rd=shelf.filter(s=>s.uid==uid&&s.status=='read').length,rv=shelf.filter(s=>s.uid==uid&&s.review);
 return `<div class="pf">${u.photo?`<img class="av" src="${u.photo}">`:`<div class="av">${esc((u.name||'?')[0])}</div>`}<h2>${esc(u.name)}</h2><div class="mu">${esc(u.place||'')} ${mine?'· '+esc(u.email||''):''}</div><p>${esc(u.bio||'')}</p>
 <div>${mine?'<button class="btn sm" onclick="editProfile()">✏️ সম্পাদনা</button>':friendBtn(uid)+' '+followBtn(uid)+` <button class="btn sm g" onclick="go('chat','${uid}')">💬 বার্তা</button>`}</div>
+${(()=>{const y=new Date().getFullYear(),n=shelf.filter(x=>x.uid==uid&&x.status=='read'&&new Date(x.finish||x.updated||0).getFullYear()==y).length,g=u.goal||0;return g||mine?`<div style="margin:10px auto;max-width:300px"><div class="mu">${bn(y)} সালের পাঠ লক্ষ্য: ${bn(n)}${g?' / '+bn(g):''}</div>${g?`<div style="height:8px;border-radius:6px;background:var(--pn)"><div style="height:8px;border-radius:6px;background:var(--ac);width:${Math.min(100,Math.round(n/g*100))}%"></div></div>`:''}${mine?`<div class="row" style="margin-top:6px"><input id="gl" type="number" placeholder="বছরে কয়টি বই?" value="${g||''}"><button class="btn sm" onclick="setGoal()">ঠিক করুন</button></div>`:''}</div>`:''})()}
 <div class="mu" style="margin-top:8px">পড়েছেন ${bn(rd)} · রিভিউ ${bn(rv.length)} · অনুসারী ${bn(follows.filter(f=>f.to==uid).length)} · অনুসরণ ${bn(follows.filter(f=>f.from==uid).length)}</div></div>
 <div class="nav">${Object.entries(ST).map(([k,l])=>`<button class="${pt==k?'act':''}" onclick="pt='${k}';render()">${l}</button>`).join('')}<button class="${pt=='rev'?'act':''}" onclick="pt='rev';render()">রিভিউ</button></div>`+
 (pt=='rev'?rv.map(s=>`<div class="card"><b>${esc(bookOf(s.bookId).title)}</b> <span class="star">${stars(s.rating)}</span><p>${esc(s.review)}</p></div>`).join(''):shelfList(uid,pt))}
@@ -213,7 +217,7 @@ return `<div class="card"><b onclick="go('profile','${i}')" style="cursor:pointe
 window.sendMsg=i=>{const t=$('#ci').value.trim();if(!t)return;setDoc(doc(db,'messages','m'+Date.now()+me.uid.slice(0,4)),{from:me.uid,to:i,members:[me.uid,i],text:t,at:Date.now()});$('#ci').value=''};
 // ===== রিভিউতে লাভ ও মন্তব্য =====
 function revCard(s){const u=users[s.uid]||{name:s.uname},lk=(s.likes||[]).includes(me.uid),cs=comments.filter(c=>c.sid==s.id),roots=cs.filter(c=>!c.parent).sort((a,b)=>a.at-b.at),
-cm=(c,r)=>`<div style="margin:6px 0 0 ${r?'22px':'0'};padding:6px 10px;background:var(--pn);border-radius:12px"><b onclick="go('profile','${c.uid}')" style="cursor:pointer">${esc(c.uname)}</b> <span class="mu">${ago(c.at)}</span><div>${esc(c.text)}</div><span class="mu" style="cursor:pointer" onclick="replyTo('${s.id}','${c.id}')">↩ উত্তর</span></div>`;
+cm=(c,r)=>`<div style="margin:6px 0 0 ${r?'22px':'0'};padding:6px 10px;background:var(--pn);border-radius:12px"><b onclick="go('profile','${c.uid}')" style="cursor:pointer">${esc(c.uname)}</b> <span class="mu">${ago(c.at)}</span><div>${esc(c.text)}</div><span class="mu" style="cursor:pointer" onclick="replyTo('${s.id}','${c.id}')">↩ উত্তর</span>${c.uid==me.uid?` <span class="mu" style="cursor:pointer" onclick="delCm('${c.id}')">· মুছুন</span>`:''}</div>`;
 const rp=rep&&rep.sid==s.id;
 return `<div class="card"><div class="row">${ava(u,s.uid)}<div class="grow"><b>${esc(u.name||'')}</b> <span class="star">${stars(s.rating)}</span><p style="margin:4px 0">${esc(s.review||'')}</p>
 <button class="btn sm g" onclick="likeRev('${s.id}',${lk})">${lk?'❤️':'🤍'} ${bn((s.likes||[]).length)}</button> <span class="mu">💬 ${bn(cs.length)}</span></div></div>
@@ -253,6 +257,21 @@ $('#cands').innerHTML=(dbm.length?'<div class="mu">আগে থেকেই ড
 (cands.length?'<div class="mu">সঠিকটায় চাপুন, তথ্য নিচে বসে যাবে (পরে বদলানো যাবে):</div>'+cands.map((v,i)=>`<div class="card" onclick="pickCand(${i})" style="cursor:pointer"><b>${esc(v.title||'')}</b><div class="mu">${esc((v.authors||[]).join(', '))} ${v.publisher?'· '+esc(v.publisher):''} ${v.publishedDate?'· '+bn(v.publishedDate.slice(0,4)):''} ${v.pageCount?'· '+bn(v.pageCount)+' পৃষ্ঠা':''}</div></div>`).join(''):'<div class="mu">অনলাইনে মেলেনি। নিচের ঘরগুলো হাতে লিখে দিন। প্রচ্ছদের ছবি রাখা হয়েছে।</div>');
 st(cands.length?'':'');if(lines[0]&&!$('#bt').value)$('#bt').value=lines[0]}catch(e){st('স্ক্যান করা যায়নি। ইন্টারনেট দেখুন বা হাতে লিখুন।')}};f.click()};
 window.pickCand=i=>{const v=cands[i];$('#bt').value=v.title||'';$('#ba').value=(v.authors||[]).join(', ');$('#bp').value=v.publisher||'';$('#bg').value=v.pageCount||'';$('#by').value=(v.publishedDate||'').slice(0,4);$('#bj').value=(v.categories||[])[0]||'';$('#bs').value=(v.description||'').slice(0,600);$('#cands').innerHTML='<div class="mu">✓ তথ্য বসেছে। ভুল থাকলে ঠিক করে সেভ করুন।</div>'};
+// ===== নোটিফিকেশন =====
+const seen=()=>+localStorage.rrNotifSeen||0,unread=()=>msgs.filter(x=>x.to==me.uid&&x.at>(+localStorage.rrChatSeen||0)).length;
+function notifs(){const out=[],mine=shelf.filter(x=>x.uid==me.uid),mc=comments.filter(c=>c.uid==me.uid).map(c=>c.id),nm=i=>users[i]?.name||'কেউ';
+mine.forEach(r=>{const l=(r.likes||[]).filter(i=>i!=me.uid);if(l.length)out.push({at:0,t:`${l.length>2?esc(nm(l[0]))+' ও আরও '+bn(l.length-1)+' জন':l.map(i=>esc(nm(i))).join(', ')} আপনার "${esc(bookOf(r.bookId).title)}" রিভিউতে ❤️ দিয়েছেন`,g:['book',r.bookId]})});
+comments.filter(c=>c.uid!=me.uid).forEach(c=>{if(mine.some(r=>r.id==c.sid)&&!c.parent)out.push({at:c.at,t:`${esc(c.uname)} আপনার রিভিউতে মন্তব্য করেছেন: ${esc(c.text.slice(0,60))}`,g:['book',c.bid]});
+else if(mc.includes(c.parent)||c.text.startsWith('@'+(users[me.uid]?.name||'\u0000')))out.push({at:c.at,t:`${esc(c.uname)} আপনার মন্তব্যের উত্তর দিয়েছেন: ${esc(c.text.slice(0,60))}`,g:['book',c.bid]})});
+inc().forEach(r=>out.push({at:r.at,t:`${esc(nm(r.from))} আপনাকে বন্ধুত্বের অনুরোধ পাঠিয়েছেন`,g:['reqs']}));
+follows.filter(f=>f.to==me.uid).forEach(f=>out.push({at:f.at||0,t:`${esc(nm(f.from))} আপনাকে ফলো করেছেন`,g:['profile',f.from]}));
+return out.sort((a,b)=>b.at-a.at)}
+function vNotif(){const l=notifs(),old=seen();localStorage.rrNotifSeen=Date.now();
+return `<h3 style="margin:14px 0 4px">নোটিফিকেশন</h3>`+(l.map(x=>`<div class="card" style="cursor:pointer;${x.at>old?'border-color:var(--ac)':''}" onclick="go(${x.g.map(a=>`'${a}'`).join(',')})">${x.t}<div class="mu">${x.at?ago(x.at):''}</div></div>`).join('')||'<div class="card mu" style="text-align:center">কোনো নোটিফিকেশন নেই</div>')}
+// ===== ব্যক্তিগত নোট ও লক্ষ্য =====
+window.savePNote=bid=>{setDoc(doc(db,'pnotes',me.uid+'_'+bid),{uid:me.uid,bookId:bid,quote:$('#pq2').value.trim(),notes:$('#pn2').value.trim()},{merge:true});toast('✓ নোট সেভ হয়েছে')};
+window.setGoal=()=>{updateDoc(doc(db,'users',me.uid),{goal:+$('#gl').value||0});toast('✓ লক্ষ্য ঠিক হয়েছে')};
+window.delCm=id=>{if(confirm('মন্তব্য মুছবেন?'))deleteDoc(doc(db,'comments',id))};
 // ===== খরচ =====
 const CATS=['বই','খাবার','যাতায়াত','কেনাকাটা','বিল','অন্যান্য'];let em=new Date().toISOString().slice(0,7),ei=null;
 function vExp(){const l=exps.filter(x=>x.date.startsWith(em)).sort((a,b)=>b.date.localeCompare(a.date)),tot=l.reduce((a,x)=>a+x.amount,0),by={};l.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amount);
