@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><title>পুরনো ডেটা তোলা</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font:16px/1.7 sans-serif;background:#0f1830;color:#f4f6fb;max-width:600px;margin:0 auto;padding:18px}input,button{font:inherit;padding:10px 14px;border-radius:12px;border:1px solid #fff3;background:#fff1;color:#fff;width:100%;margin:5px 0}button{background:#f2b84b;color:#1a1f33;font-weight:700;border:0}#log{white-space:pre-wrap;background:#0006;padding:12px;border-radius:12px;font-size:14px;min-height:80px}</style></head><body>
+<h2>পুরনো ডেটা বইয়ের রাজ্যে তোলা</h2><p>এটা একবারের কাজের পাতা। কাজ শেষে রিপো থেকে এই ফাইল মুছে দিতে পারেন।</p>
+<div id="a"><input id="em" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড"><button id="li">লগ ইন</button><button id="gg" style="background:#fff2;color:#fff">Google দিয়ে লগ ইন</button></div>
+<div id="b" style="display:none"><p id="who"></p><input id="f" type="file" accept=".json"><button id="go">ডেটা তুলুন</button></div><div id="log">অপেক্ষা…</div>
+<script type="module">
+const firebaseConfig={apiKey:"AIzaSyAUUnvRYhKMLYrbkBfsZYR0veEZR9GayK4",authDomain:"reading-realm-3e005.firebaseapp.com",projectId:"reading-realm-3e005",storageBucket:"reading-realm-3e005.firebasestorage.app",messagingSenderId:"222437359232",appId:"1:222437359232:web:22629a800dfe2ad500f065"};
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=s=>document.querySelector(s),log=t=>{$('#log').textContent+='\n'+t};
+let me=null;
+onAuthStateChanged(auth,u=>{me=u;$('#a').style.display=u?'none':'block';$('#b').style.display=u?'block':'none';if(u)$('#who').textContent='লগ ইন: '+(u.displayName||u.email)});
+$('#li').onclick=()=>signInWithEmailAndPassword(auth,$('#em').value,$('#pw').value).catch(e=>log('ভুল: '+e.code));
+$('#gg').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider).catch(e=>log('ভুল: '+e.code));
+const load=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=src});
+function squeeze(i,kb=28){let u;for(const m of [480,400,340,300,260,220]){const k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);for(const q of [.72,.6,.5,.4]){u=c.toDataURL('image/jpeg',q);if(u.length*.75<=kb*1024)return u}}return u}
+$('#go').onclick=async()=>{const f=$('#f').files[0];if(!f)return log('আগে JSON ফাইল বাছুন');
+log('ফাইল পড়া হচ্ছে…');const d=JSON.parse(await f.text()),uname=me.displayName||me.email.split('@')[0];let n=0;
+for(const b of d.books||[]){try{const id='old'+b.id;let cover='';const src=b.cover||b.coverUrl;if(src){try{cover=squeeze(await load(src))}catch(e){}}
+const yr=+b.pubYear||0,isbn=(b.isbn&&!/^0+$/.test(b.isbn))?b.isbn:'';
+await setDoc(doc(db,'books',id),{title:b.title||'',author:b.author||'',publisher:b.publisher||'',pages:+b.pages||0,year:yr,genre:b.genre||'',summary:'',isbn,cover,by:me.uid,created:+b.created||Date.now()},{merge:true});
+const done=b.status=='read';
+await setDoc(doc(db,'shelf',me.uid+'_'+id),{uid:me.uid,uname,bookId:id,status:b.status||'want',rating:+b.rating||0,review:b.review||'',start:b.start||'',finish:b.finish||'',fav:+b.fav||0,rereads:+b.rereads||0,shelfName:b.shelf||'',current:+b.current||0,updated:Date.parse(b.finish||'')||+b.created||Date.now()},{merge:true});
+if(b.quote||b.notes)await setDoc(doc(db,'pnotes',me.uid+'_'+id),{uid:me.uid,bookId:id,quote:b.quote||'',notes:b.notes||'',tags:b.tags||''},{merge:true});
+n++;log('✓ '+b.title+(cover?' (ছবি '+Math.round(cover.length*.75/1024)+' KB)':''))}catch(e){log('✗ '+b.title+' — '+e.code)}}
+for(const x of d.expenses||[]){try{await setDoc(doc(db,'expenses','old'+x.id),{uid:me.uid,title:x.note||x.category||'খরচ',cat:'অন্যান্য',amount:+x.amount||0,qty:'',date:x.date||'',note:x.note||'',img:'',at:+x.created||Date.now()},{merge:true})}catch(e){log('✗ খরচ '+e.code)}}
+log('\nশেষ। '+n+'টি বই তোলা হয়েছে।')};
+</script></body></html>
