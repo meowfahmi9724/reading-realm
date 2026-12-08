@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn"><head><meta charset="utf-8"><title>রিডিং রিয়েলম</title>
+<html lang="bn"><head><meta charset="utf-8"><title>বইয়ের রাজ্য</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1830">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -46,7 +46,7 @@ const firebaseConfig = {apiKey:"AIzaSyAUUnvRYhKMLYrbkBfsZYR0veEZR9GayK4",authDom
 // ==========================================================
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,getDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,limit,arrayUnion,arrayRemove} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,getDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,arrayUnion,arrayRemove} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const fb=initializeApp(firebaseConfig),auth=getAuth(fb);
 const db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const $=s=>document.querySelector(s),B='০১২৩৪৫৬৭৮৯';
@@ -54,7 +54,7 @@ const bn=n=>String(n??'').replace(/\d/g,d=>B[d]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const ST={want:'পড়তে চাই',reading:'বর্তমানে পড়ছি',read:'পড়েছি',wish:'উইশলিস্ট'};
 const stars=n=>'★'.repeat(n||0)+'☆'.repeat(5-(n||0));
-let me=null,users={},books=[],shelf=[],feed=[],follows=[],route=['feed'],unsubs=[];
+let reqs=[],msgs=[],dp=null,me=null,users={},books=[],shelf=[],feed=[],follows=[],route=['feed'],unsubs=[];
 const toast=t=>{const e=$('#tag');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)};
 function ago(t){const s=(Date.now()-t)/1e3;if(s<60)return'এইমাত্র';if(s<3600)return bn(Math.floor(s/60))+' মিনিট আগে';if(s<86400)return bn(Math.floor(s/3600))+' ঘণ্টা আগে';if(s<604800)return bn(Math.floor(s/86400))+' দিন আগে';return bn(new Date(t).toLocaleDateString('en-GB'))}
 const ava=(u,uid)=>u?.photo?`<img class="av" src="${u.photo}" onclick="go('profile','${uid}')">`:`<div class="av" onclick="go('profile','${uid}')">${esc((u?.name||'?')[0])}</div>`;
@@ -70,7 +70,7 @@ window.toggleLight=()=>{const t=JSON.parse(localStorage.rrTheme||'{"ac":"#f2b84b
 theme();addEventListener('online',()=>$('#off').style.display='none');addEventListener('offline',()=>$('#off').style.display='block');
 // ===== লগইন =====
 function authView(mode='in'){
-$('#app').innerHTML=`<div class="wrap"><div class="hero"><div style="font-size:54px">📚</div><h1>রিডিং রিয়েলম</h1><p class="mu">পড়ো। ভাবো। মনে রাখো।</p></div><div class="card">
+$('#app').innerHTML=`<div class="wrap"><div class="hero"><div style="font-size:54px">📚</div><h1>বইয়ের রাজ্য</h1><p class="mu">পড়ো। ভাবো। মনে রাখো।</p></div><div class="card">
 ${mode=='up'?'<input id="nm" placeholder="আপনার নাম">':''}<input id="em" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
 <button class="btn" style="width:100%;margin-top:8px" onclick="doAuth('${mode}')">${mode=='up'?'অ্যাকাউন্ট খুলুন':'লগ ইন'}</button>
 <button class="btn g" style="width:100%;margin-top:8px" onclick="doGoogle()">Google দিয়ে চালিয়ে যান</button>
@@ -90,10 +90,14 @@ sub(collection(db,'books'),s=>{books=s.docs.map(d=>({id:d.id,...d.data()}));rend
 sub(collection(db,'shelf'),s=>{shelf=s.docs.map(d=>({id:d.id,...d.data()}));render()});
 sub(query(collection(db,'feed'),orderBy('at','desc'),limit(40)),s=>{feed=s.docs.map(d=>({id:d.id,...d.data()}));render()});
 sub(collection(db,'follows'),s=>{follows=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+let rA=[],rB=[];const mr=()=>{reqs=[...rA,...rB];render()};
+sub(query(collection(db,'requests'),where('from','==',u.uid)),s=>{rA=s.docs.map(d=>({id:d.id,...d.data()}));mr()});
+sub(query(collection(db,'requests'),where('to','==',u.uid)),s=>{rB=s.docs.map(d=>({id:d.id,...d.data()}));mr()});
+sub(query(collection(db,'messages'),where('members','array-contains',u.uid)),s=>{msgs=s.docs.map(d=>({id:d.id,...d.data()}));render()});
 shell()});
 // ===== কাঠামো =====
-const TABS=[['feed','🏠 ফিড'],['search','🔎 বই খুঁজুন'],['mine','📖 আমার বই'],['people','👥 মানুষ']];
-function shell(){$('#app').innerHTML=`<header><div class="wrap"><div class="top"><h2>📚 রিডিং রিয়েলম</h2><div id="me"></div></div><div class="nav" id="nav"></div></div></header>
+const TABS=[['feed','🏠 ফিড'],['search','🔎 বই খুঁজুন'],['mine','📖 আমার বই'],['people','👥 মানুষ'],['reqs','🔔 অনুরোধ'],['chats','💬 বার্তা']];
+function shell(){$('#app').innerHTML=`<header><div class="wrap"><div class="top"><h2>📚 বইয়ের রাজ্য</h2><button id="ib" class="btn sm" style="display:none" onclick="inst()">⬇ ইন্সটল করুন</button><div id="me"></div></div><div class="nav" id="nav"></div></div></header>
 <div class="menu" id="menu"></div><div class="wrap" id="view"></div><div class="modal" id="md" onclick="if(event.target==this)closeM()"><div class="sheet" id="sh"></div></div>
 <button class="btn fab" onclick="bookForm()">＋</button>`;render()}
 window.go=(...r)=>{route=r;$('#menu')?.classList.remove('show');render();scrollTo(0,0)};
@@ -101,9 +105,15 @@ window.closeM=()=>$('#md').classList.remove('show');
 const modal=h=>{$('#sh').innerHTML=h;$('#md').classList.add('show')};
 function render(){if(!me||!$('#view'))return;const m=users[me.uid]||{name:me.displayName};
 $('#me').innerHTML=m.photo?`<img class="av" src="${m.photo}" onclick="menu()">`:`<div class="av" onclick="menu()">${esc((m.name||'?')[0])}</div>`;
-$('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${route[0]==k?'act':''}" onclick="go('${k}')">${l}</button>`).join('');
-$('#menu').innerHTML=`<a onclick="go('profile','${me.uid}')">👤 আমার প্রোফাইল</a><a onclick="go('mine')">📖 আমার বই</a><a onclick="go('people')">👥 বন্ধু ও অনুসারী</a><a onclick="editProfile()">✏️ প্রোফাইল সম্পাদনা</a><a onclick="toggleLight()">🌗 আলো / অন্ধকার থিম</a><div class="sw">${COL.map(c=>`<i style="background:${c}" onclick="setAc('${c}')"></i>`).join('')}</div><a onclick="logout()">🚪 সাইন আউট</a>`;
-const v=({feed:vFeed,search:vSearch,mine:vMine,people:vPeople,profile:vProfile,book:vBook}[route[0]]||vFeed);$('#view').innerHTML=v(route[1])}
+$('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${route[0]==k?'act':''}" onclick="go('${k}')">${l}${k=='reqs'&&inc().length?' ('+bn(inc().length)+')':''}</button>`).join('');
+$('#menu').innerHTML=`<a onclick="go('profile','${me.uid}')">👤 আমার প্রোফাইল</a><a onclick="go('mine')">📖 আমার বই</a><a onclick="go('people')">👥 মানুষ খুঁজুন</a><a onclick="go('reqs')">🔔 বন্ধু ও অনুরোধ</a><a onclick="go('chats')">💬 বার্তা</a><a onclick="editProfile()">✏️ প্রোফাইল সম্পাদনা</a><a onclick="toggleLight()">🌗 আলো / অন্ধকার থিম</a><div class="sw">${COL.map(c=>`<i style="background:${c}" onclick="setAc('${c}')"></i>`).join('')}</div><a onclick="logout()">🚪 সাইন আউট</a>`;
+const act=document.activeElement,aid=act&&act.id,av=act&&act.value,ss=act&&act.selectionStart;
+const v=({reqs:vReqs,chats:vChats,chat:vChat,feed:vFeed,search:vSearch,mine:vMine,people:vPeople,profile:vProfile,book:vBook}[route[0]]||vFeed);$('#view').innerHTML=v(route[1]);
+if(aid){const e=document.getElementById(aid);if(e&&e.tagName!='BUTTON'){e.value=av;e.focus();try{e.setSelectionRange(ss,ss)}catch(x){}}}
+const st=matchMedia('(display-mode: standalone)').matches;$('#ib').style.display=(dp||/iPhone|iPad/.test(navigator.userAgent))&&!st?'':'none'}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;render()});
+window.inst=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null;render()}else toast('Safari-র শেয়ার বাটন → "হোম স্ক্রিনে যোগ করুন"')};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.menu=()=>$('#menu').classList.toggle('show');
 const bookOf=id=>books.find(b=>b.id==id)||{id,title:'(অজানা বই)'};
 // ===== ফিড =====
@@ -142,7 +152,7 @@ const shelfList=(uid,st)=>shelf.filter(s=>s.uid==uid&&s.status==st).map(s=>{cons
 // ===== মানুষ খোঁজা / ফলো =====
 let pq='';
 function vPeople(){const t=norm(pq),r=t?Object.entries(users).filter(([i,u])=>i!=me.uid&&norm(u.name+' '+u.email).includes(t)):Object.entries(users).filter(([i])=>i!=me.uid).slice(0,15);
-return `<div class="card"><input placeholder="নাম বা ইমেইল দিয়ে খুঁজুন…" value="${esc(pq)}" oninput="pq=this.value;render();this.focus()"></div>`+r.map(([i,u])=>`<div class="card row">${ava(u,i)}<div class="grow"><b onclick="go('profile','${i}')" style="cursor:pointer">${esc(u.name)}</b><div class="mu">${esc(u.place||'')}</div></div>${followBtn(i)}</div>`).join('')}
+return `<div class="card"><input id="pq" placeholder="নাম বা ইমেইল দিয়ে খুঁজুন…" value="${esc(pq)}" oninput="pq=this.value;render()"></div>`+r.map(([i,u])=>`<div class="card row">${ava(u,i)}<div class="grow"><b onclick="go('profile','${i}')" style="cursor:pointer">${esc(u.name)}</b><div class="mu">${esc(u.place||'')}</div><div style="margin-top:6px">${friendBtn(i)} ${followBtn(i)}</div></div></div>`).join('')}
 const isF=i=>follows.some(f=>f.id==me.uid+'_'+i);
 const followBtn=i=>`<button class="btn sm ${isF(i)?'g':''}" onclick="toggleFollow('${i}')">${isF(i)?'ফলো করছেন ✓':'ফলো করুন'}</button>`;
 window.toggleFollow=i=>isF(i)?deleteDoc(doc(db,'follows',me.uid+'_'+i)):setDoc(doc(db,'follows',me.uid+'_'+i),{from:me.uid,to:i,at:Date.now()});
@@ -150,7 +160,7 @@ window.toggleFollow=i=>isF(i)?deleteDoc(doc(db,'follows',me.uid+'_'+i)):setDoc(d
 let pt='reading';
 function vProfile(uid){const u=users[uid]||{name:'…'},mine=uid==me.uid,rd=shelf.filter(s=>s.uid==uid&&s.status=='read').length,rv=shelf.filter(s=>s.uid==uid&&s.review);
 return `<div class="pf">${u.photo?`<img class="av" src="${u.photo}">`:`<div class="av">${esc((u.name||'?')[0])}</div>`}<h2>${esc(u.name)}</h2><div class="mu">${esc(u.place||'')} ${mine?'· '+esc(u.email||''):''}</div><p>${esc(u.bio||'')}</p>
-<div>${mine?'<button class="btn sm" onclick="editProfile()">✏️ সম্পাদনা</button>':followBtn(uid)}</div>
+<div>${mine?'<button class="btn sm" onclick="editProfile()">✏️ সম্পাদনা</button>':friendBtn(uid)+' '+followBtn(uid)+` <button class="btn sm g" onclick="go('chat','${uid}')">💬 বার্তা</button>`}</div>
 <div class="mu" style="margin-top:8px">পড়েছেন ${bn(rd)} · রিভিউ ${bn(rv.length)} · অনুসারী ${bn(follows.filter(f=>f.to==uid).length)} · অনুসরণ ${bn(follows.filter(f=>f.from==uid).length)}</div></div>
 <div class="nav">${Object.entries(ST).map(([k,l])=>`<button class="${pt==k?'act':''}" onclick="pt='${k}';render()">${l}</button>`).join('')}<button class="${pt=='rev'?'act':''}" onclick="pt='rev';render()">রিভিউ</button></div>`+
 (pt=='rev'?rv.map(s=>`<div class="card"><b>${esc(bookOf(s.bookId).title)}</b> <span class="star">${stars(s.rating)}</span><p>${esc(s.review)}</p></div>`).join(''):shelfList(uid,pt))}
@@ -167,6 +177,28 @@ window.bookForm=id=>{const b=id?bookOf(id):{};bc=b.cover||null;modal(`<h3>${id?'
 window.pickCover=async()=>{bc=await pick();$('#bcv').src=bc;$('#bcv').style.display='block'};
 window.saveBook=async id=>{const t=$('#bt').value.trim();if(!t)return toast('বইয়ের নাম দিন');const d={title:t,author:$('#ba').value.trim(),publisher:$('#bp').value.trim(),pages:+$('#bg').value||0,year:+$('#by').value||0,genre:$('#bj').value.trim(),summary:$('#bs').value.trim(),cover:bc||'',by:me.uid,created:Date.now()};
 const bid=id||'b'+Date.now();if(id)delete d.created,delete d.by;await setDoc(doc(db,'books',bid),d,{merge:true});closeM();toast('✓ বই সেভ হয়েছে');if(!id)go('book',bid)};
+// ===== বন্ধুত্ব ও বার্তা =====
+const inc=()=>reqs.filter(r=>r.to==me.uid&&r.status=='pending'),
+ fr=()=>reqs.filter(r=>r.status=='accepted'&&(r.from==me.uid||r.to==me.uid)),
+ other=r=>r.from==me.uid?r.to:r.from;
+const relOf=i=>reqs.find(r=>(r.from==me.uid&&r.to==i)||(r.from==i&&r.to==me.uid));
+function friendBtn(i){const r=relOf(i);if(!r)return `<button class="btn sm" onclick="sendReq('${i}')">➕ বন্ধুত্বের অনুরোধ</button>`;
+if(r.status=='accepted')return `<button class="btn sm g" onclick="delReq('${r.id}')">✓ বন্ধু</button>`;
+return r.from==me.uid?`<button class="btn sm g" onclick="delReq('${r.id}')">অনুরোধ পাঠানো হয়েছে · বাতিল</button>`:`<button class="btn sm" onclick="accReq('${r.id}')">✓ গ্রহণ করুন</button>`}
+window.sendReq=i=>{setDoc(doc(db,'requests',me.uid+'_'+i),{from:me.uid,to:i,status:'pending',at:Date.now()});toast('✓ অনুরোধ পাঠানো হয়েছে')};
+window.accReq=id=>{updateDoc(doc(db,'requests',id),{status:'accepted'});toast('✓ এখন আপনারা বন্ধু')};
+window.delReq=id=>{if(confirm('নিশ্চিত?'))deleteDoc(doc(db,'requests',id))};
+const pcard=(i,extra)=>{const u=users[i]||{};return `<div class="card row">${ava(u,i)}<div class="grow"><b onclick="go('profile','${i}')" style="cursor:pointer">${esc(u.name||'…')}</b><div class="mu">${esc(u.place||'')}</div><div style="margin-top:6px">${extra}</div></div></div>`};
+function vReqs(){const a=inc(),s=reqs.filter(r=>r.from==me.uid&&r.status=='pending'),f=fr();
+return `<h3 style="margin:14px 0 4px">পাওয়া অনুরোধ (${bn(a.length)})</h3>`+(a.map(r=>pcard(r.from,`<button class="btn sm" onclick="accReq('${r.id}')">✓ গ্রহণ</button> <button class="btn sm g" onclick="delReq('${r.id}')">✗ বাদ দিন</button>`)).join('')||'<div class="card mu">কোনো নতুন অনুরোধ নেই</div>')+
+`<h3 style="margin:14px 0 4px">পাঠানো অনুরোধ (${bn(s.length)})</h3>`+s.map(r=>pcard(r.to,`<button class="btn sm g" onclick="delReq('${r.id}')">বাতিল করুন</button>`)).join('')+
+`<h3 style="margin:14px 0 4px">আমার বন্ধু (${bn(f.length)})</h3>`+(f.map(r=>pcard(other(r),`<button class="btn sm" onclick="go('chat','${other(r)}')">💬 বার্তা</button> <button class="btn sm g" onclick="delReq('${r.id}')">বন্ধুত্ব শেষ</button>`)).join('')||'<div class="card mu">এখনো কোনো বন্ধু নেই। "মানুষ" ট্যাবে খুঁজে অনুরোধ পাঠান।</div>')}
+function vChats(){const m={};msgs.forEach(x=>{const o=x.from==me.uid?x.to:x.from;if(!m[o]||m[o].at<x.at)m[o]=x});
+return Object.entries(m).sort((a,b)=>b[1].at-a[1].at).map(([i,x])=>{const u=users[i]||{};return `<div class="card row" onclick="go('chat','${i}')" style="cursor:pointer"><div class="av" style="pointer-events:none">${esc((u.name||'?')[0])}</div><div class="grow"><b>${esc(u.name||'…')}</b><div class="mu">${x.from==me.uid?'আপনি: ':''}${esc(x.text.slice(0,50))} · ${ago(x.at)}</div></div></div>`}).join('')||'<div class="card mu" style="text-align:center">কোনো বার্তা নেই। কারও প্রোফাইল থেকে 💬 চাপুন।</div>'}
+function vChat(i){const u=users[i]||{},l=msgs.filter(x=>x.members.includes(i)).sort((a,b)=>a.at-b.at);
+return `<div class="card"><b onclick="go('profile','${i}')" style="cursor:pointer">← ${esc(u.name||'')}</b></div>`+l.map(x=>`<div style="display:flex;justify-content:${x.from==me.uid?'flex-end':'flex-start'}"><div class="card" style="margin:4px 0;padding:8px 14px;max-width:80%;${x.from==me.uid?'background:var(--ac);color:var(--on)':''}">${esc(x.text)}<div style="font-size:11px;opacity:.7">${ago(x.at)}</div></div></div>`).join('')+
+`<div class="row" style="position:sticky;bottom:10px"><input id="ci" placeholder="বার্তা লিখুন…" onkeydown="if(event.key=='Enter')sendMsg('${i}')"><button class="btn" onclick="sendMsg('${i}')">পাঠান</button></div>`}
+window.sendMsg=i=>{const t=$('#ci').value.trim();if(!t)return;setDoc(doc(db,'messages','m'+Date.now()+me.uid.slice(0,4)),{from:me.uid,to:i,members:[me.uid,i],text:t,at:Date.now()});$('#ci').value=''};
 // সব ফাংশন window-এ
 Object.assign(window,{go,authView});window.sq=sq;
 Object.defineProperty(window,'sq',{get:()=>sq,set:v=>sq=v});Object.defineProperty(window,'pq',{get:()=>pq,set:v=>pq=v});
