@@ -190,7 +190,7 @@ let newPhoto=null;window.pickPhoto=async()=>{newPhoto=await pick(1);$('#pp').src
 window.saveProfile=()=>{const n=$('#pn').value.trim(),d={name:n,nameLower:n.toLowerCase(),place:$('#pl').value.trim(),bio:$('#pb').value.trim()};if(newPhoto)d.photo=newPhoto;updateDoc(doc(db,'users',me.uid),d);newPhoto=null;closeM();toast('✓ প্রোফাইল সেভ হয়েছে')};
 // ===== বই যোগ / সংশোধন (ম্যানুয়াল) =====
 let bc=null;
-window.bookForm=(id,only)=>{const b=id?bookOf(id):{};bc=b.cover||null;bonly=!!only;modal(`<h3>${id?'বইয়ের তথ্য সংশোধন':only?'সংগ্রহে নতুন বই (শুধু আপনার সংগ্রহে)':'নতুন বই যোগ করুন'}</h3><div class="pf"><button class="btn sm" onclick="scanBook()">📷 প্রচ্ছদ স্ক্যান করুন</button> <button class="btn g sm" onclick="pickCover()">🖼️ গ্যালারি থেকে</button><div id="sst" class="mu" style="margin:6px 0"></div><div id="cands" style="text-align:left"></div><img id="bcv" class="cv big" style="display:${b.cover?'block':'none'};margin:8px auto" src="${b.cover||''}"></div>
+window.bookForm=(id,only)=>{const b=id?bookOf(id):{};bc=b.cover||null;bonly=!!only;modal(`<h3>${id?'বইয়ের তথ্য সংশোধন':only?'সংগ্রহে নতুন বই (শুধু আপনার সংগ্রহে)':'নতুন বই যোগ করুন'}</h3><div class="pf"><button class="btn sm" onclick="scanBook()">📷 প্রচ্ছদ স্ক্যান করুন</button> <button class="btn g sm" onclick="pickCover()">🖼️ গ্যালারি থেকে</button> <button class="btn g sm" onclick="rokSearch()">🔎 নাম দিয়ে রকমারি</button><div id="sst" class="mu" style="margin:6px 0"></div><div id="cands" style="text-align:left"></div><img id="bcv" class="cv big" style="display:${b.cover?'block':'none'};margin:8px auto" src="${b.cover||''}"></div>
 <input id="bt" placeholder="বইয়ের নাম *" value="${esc(b.title||'')}"><input id="ba" placeholder="লেখক" value="${esc(b.author||'')}"><input id="bp" placeholder="প্রকাশনী" value="${esc(b.publisher||'')}">
 <div class="row"><input id="bg" type="number" placeholder="পৃষ্ঠা" value="${b.pages||''}"><input id="by" type="number" placeholder="মুদ্রণ সাল" value="${b.year||''}"></div>
 <input id="bj" placeholder="জনরা" value="${esc(b.genre||'')}"><textarea id="bs" rows="3" placeholder="বইটি সম্পর্কে কিছু লাইন">${esc(b.summary||'')}</textarea><button class="btn" onclick="saveBook('${id||''}')">সেভ করুন</button>`)};
@@ -244,23 +244,32 @@ window.needLogin=()=>{toast('এটা করতে লগ ইন করুন')
 // ===== বই স্ক্যান =====
 const loadTess=()=>window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';e.onload=ok;e.onerror=no;document.head.appendChild(e)});
 const gb=async q=>{const r=await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=6&q='+encodeURIComponent(q));return(await r.json()).items||[]};
+const ROK='https://boirajjo.customboss08.workers.dev/';
+const rk=async q=>{try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),15000);const j=await(await fetch(ROK+'?q='+encodeURIComponent(q),{signal:c.signal})).json();clearTimeout(tm);
+return(j.items||[]).map(x=>{let t=(x.title||'').replace(/\s*\|\s*Rokomari.*$/i,'');const i=x.author?t.indexOf(': '+x.author):-1;if(i>0)t=t.slice(0,i);
+return{title:t,authors:x.author?[x.author]:[],publisher:x.publisher,pageCount:x.pages||'',publishedDate:x.year?String(x.year):'',categories:x.genre?[x.genre]:[],cover:x.cover,source:'রকমারি'}})}catch(e){return[]}};
+const candList=()=>cands.map((v,i)=>`<div class="card" onclick="pickCand(${i})" style="cursor:pointer"><b>${esc(v.title||'')}</b><div class="mu">${esc((v.authors||[]).join(', '))} ${v.publisher?'· '+esc(v.publisher):''} ${v.publishedDate?'· '+bn(v.publishedDate.slice(0,4)):''} ${v.pageCount?'· '+bn(v.pageCount)+' পৃষ্ঠা':''} · ${v.source||'Google'}</div></div>`).join('');
+window.rokSearch=async()=>{const q=$('#bt').value.trim();if(!q)return toast('আগে বইয়ের নাম লিখুন');$('#sst').textContent='রকমারিতে খোঁজা হচ্ছে…';cands=await rk(q);$('#sst').textContent='';
+$('#cands').innerHTML=cands.length?'<div class="mu">সঠিকটায় চাপুন:</div>'+candList():'<div class="mu">রকমারিতে পাওয়া যায়নি।</div>'};
 window.scanBook=()=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.capture='environment';f.onchange=async()=>{if(!f.files[0])return;const st=t=>$('#sst').textContent=t;
 try{st('ছবি ছোট করা হচ্ছে…');const img=await imgFrom(f.files[0]);bc=squeeze(img);$('#bcv').src=bc;$('#bcv').style.display='block';
 let items=[],isbn=null;
 if('BarcodeDetector' in window){try{const r=await new BarcodeDetector({formats:['ean_13','ean_8']}).detect(img);if(r[0])isbn=r[0].rawValue}catch(e){}}
 let lines=[];
-if(isbn){st('ISBN পাওয়া গেছে ('+isbn+'), খোঁজা হচ্ছে…');items=await gb('isbn:'+isbn)}
+if(isbn){st('ISBN পাওয়া গেছে ('+isbn+'), খোঁজা হচ্ছে…');items=await gb('isbn:'+isbn).catch(()=>[])}
 if(!items.length){st('প্রচ্ছদের লেখা পড়া হচ্ছে (প্রথমবার একটু সময় লাগবে)…');await loadTess();
 const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
 const t=(await Tesseract.recognize(c.toDataURL('image/jpeg',.85),'ben+eng')).data.text;
 lines=t.split('\n').map(x=>x.replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim()).filter(x=>x.length>3).sort((a,b)=>b.length-a.length).slice(0,3);
-st('অনলাইনে খোঁজা হচ্ছে…');if(lines.length){items=await gb(lines.join(' '));if(!items.length)items=await gb(lines[0])}}
+st('অনলাইনে খোঁজা হচ্ছে…');if(lines.length){items=await gb(lines.join(' ')).catch(()=>[]);if(!items.length)items=await gb(lines[0]).catch(()=>[])}}
 const dbm=vb().filter(b=>lines.some(l=>norm(b.title).includes(norm(l))||norm(l).includes(norm(b.title))&&b.title.length>3));
-cands=items.map(x=>x.volumeInfo||{});
+const rq=lines[0]||items[0]?.volumeInfo?.title||isbn;
+let ro=rq?await rk(rq):[];if(!ro.length&&lines[1])ro=await rk(lines[1]);
+cands=[...ro,...items.map(x=>x.volumeInfo||{})];
 $('#cands').innerHTML=(dbm.length?'<div class="mu">আগে থেকেই ডেটাবেজে আছে:</div>'+dbm.map(b=>`<div class="card" onclick="closeM();go('book','${b.id}')" style="cursor:pointer"><b>${esc(b.title)}</b> <span class="mu">${esc(b.author||'')}</span></div>`).join(''):'')+
-(cands.length?'<div class="mu">সঠিকটায় চাপুন, তথ্য নিচে বসে যাবে (পরে বদলানো যাবে):</div>'+cands.map((v,i)=>`<div class="card" onclick="pickCand(${i})" style="cursor:pointer"><b>${esc(v.title||'')}</b><div class="mu">${esc((v.authors||[]).join(', '))} ${v.publisher?'· '+esc(v.publisher):''} ${v.publishedDate?'· '+bn(v.publishedDate.slice(0,4)):''} ${v.pageCount?'· '+bn(v.pageCount)+' পৃষ্ঠা':''}</div></div>`).join(''):'<div class="mu">অনলাইনে মেলেনি। নিচের ঘরগুলো হাতে লিখে দিন। প্রচ্ছদের ছবি রাখা হয়েছে।</div>');
+(cands.length?'<div class="mu">সঠিকটায় চাপুন, তথ্য নিচে বসে যাবে (পরে বদলানো যাবে):</div>'+candList():'<div class="mu">অনলাইনে মেলেনি। নিচের ঘরগুলো হাতে লিখে দিন। প্রচ্ছদের ছবি রাখা হয়েছে।</div>');
 st(cands.length?'':'');if(lines[0]&&!$('#bt').value)$('#bt').value=lines[0]}catch(e){st('স্ক্যান করা যায়নি। ইন্টারনেট দেখুন বা হাতে লিখুন।')}};f.click()};
-window.pickCand=i=>{const v=cands[i];$('#bt').value=v.title||'';$('#ba').value=(v.authors||[]).join(', ');$('#bp').value=v.publisher||'';$('#bg').value=v.pageCount||'';$('#by').value=(v.publishedDate||'').slice(0,4);$('#bj').value=(v.categories||[])[0]||'';$('#bs').value=(v.description||'').slice(0,600);$('#cands').innerHTML='<div class="mu">✓ তথ্য বসেছে। ভুল থাকলে ঠিক করে সেভ করুন।</div>'};
+window.pickCand=i=>{const v=cands[i];if(v.cover&&(!bc||bc.startsWith('https://rokbucket'))){bc=v.cover;$('#bcv').src=bc;$('#bcv').style.display='block'}$('#bt').value=v.title||'';$('#ba').value=(v.authors||[]).join(', ');$('#bp').value=v.publisher||'';$('#bg').value=v.pageCount||'';$('#by').value=(v.publishedDate||'').slice(0,4);$('#bj').value=(v.categories||[])[0]||'';$('#bs').value=(v.description||'').slice(0,600);$('#cands').innerHTML='<div class="mu">✓ তথ্য বসেছে। ভুল থাকলে ঠিক করে সেভ করুন।</div>'};
 // ===== পরিসংখ্যান =====
 const MO=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'],PAL=['#f2b84b','#7ab8ff','#ff7a90','#5fd3b5','#b79cff','#ffa05f','#9ad65f','#c0c7d8'];
 function vStats(){const mine=shelf.filter(x=>x.uid==me.uid&&x.status=='read'),y=new Date().getFullYear(),pg=mine.reduce((a,x)=>a+(+bookOf(x.bookId).pages||0),0),rt=mine.filter(x=>x.rating),avg=rt.length?(rt.reduce((a,x)=>a+x.rating,0)/rt.length).toFixed(1):'—',gc={},ac={},mo=Array(12).fill(0);
