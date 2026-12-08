@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><title>রিডিং রিয়েলম</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1830">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1830;--g1:#2f4585;--g2:#3a2a5c;--pn:rgba(255,255,255,.07);--ln:rgba(255,255,255,.12);--tx:#f4f6fb;--mu:#a3aecb;--ac:#f2b84b;--on:#1a1f33}
+body.light{--bg:#f3efe6;--g1:#dfe6ff;--g2:#f4e3d0;--pn:rgba(0,0,0,.05);--ln:rgba(0,0,0,.12);--tx:#1a1f33;--mu:#5b6580}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:15px/1.6 'Hind Siliguri',sans-serif;color:var(--tx);background:radial-gradient(900px 500px at 10% -10%,var(--g1),transparent),radial-gradient(700px 500px at 100% 0,var(--g2),transparent),var(--bg);min-height:100vh;padding-bottom:40px}
+h1,h2,h3{font-family:'Noto Serif Bengali',serif;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea,select{width:100%;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:11px 14px;outline:0;margin:5px 0}
+select option{color:#111}
+input:focus,textarea:focus{border-color:var(--ac)}
+.btn{background:var(--ac);color:var(--on);border:0;border-radius:14px;padding:10px 16px;font-weight:600;cursor:pointer}
+.btn.g{background:var(--pn);color:var(--tx);border:1px solid var(--ln)}.btn.sm{padding:6px 12px;font-size:13px;border-radius:11px}
+.btn.on{outline:2px solid var(--ac)}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px}
+header{position:sticky;top:0;z-index:20;backdrop-filter:blur(18px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--ln);padding-top:env(safe-area-inset-top)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 0}.top h2{font-size:19px;flex:1;color:var(--ac)}
+.av{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--pn);border:2px solid var(--ac);display:grid;place-items:center;font-weight:700;cursor:pointer;flex:none;overflow:hidden}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}.nav button{white-space:nowrap;background:var(--pn);border:1px solid var(--ln);border-radius:30px;padding:7px 15px;cursor:pointer}
+.nav button.act{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:600}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:20px;padding:14px;margin:12px 0;backdrop-filter:blur(8px)}
+.row{display:flex;gap:12px;align-items:flex-start}.mu{color:var(--mu);font-size:13px}.grow{flex:1;min-width:0}
+.cv{width:64px;height:92px;border-radius:9px;object-fit:cover;background:var(--pn);display:grid;place-items:center;font-size:26px;flex:none;box-shadow:0 6px 16px #0005;cursor:pointer}
+.cv.big{width:110px;height:160px}
+.star{color:var(--ac);letter-spacing:2px}.star.s{cursor:pointer;font-size:26px}
+.menu{position:fixed;right:12px;top:calc(56px + env(safe-area-inset-top));width:230px;background:var(--bg);border:1px solid var(--ln);border-radius:18px;padding:8px;z-index:30;box-shadow:0 20px 50px #000a;display:none}
+.menu.show{display:block}.menu a{display:block;padding:10px 12px;border-radius:11px;cursor:pointer}.menu a:hover{background:var(--pn)}
+.sw{display:flex;gap:8px;padding:8px 12px}.sw i{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid var(--ln)}
+.modal{position:fixed;inset:0;background:#000a;z-index:40;display:none;align-items:flex-end;justify-content:center}.modal.show{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:18px;border:1px solid var(--ln)}
+.hero{text-align:center;padding:40px 10px}.hero h1{font-size:34px;color:var(--ac)}
+.chip{display:inline-block;font-size:12px;padding:2px 10px;border-radius:20px;background:var(--pn);border:1px solid var(--ln);color:var(--ac)}
+.tag{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ac);color:var(--on);padding:9px 20px;border-radius:30px;z-index:60;font-weight:600;display:none}
+#off{display:none;background:#b3541e;color:#fff;text-align:center;font-size:13px;padding:3px}
+.pf{text-align:center;padding:10px 0}.pf .av{width:92px;height:92px;margin:0 auto 8px;font-size:34px}
+.fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;font-size:28px;padding:0;box-shadow:0 10px 28px #0007;z-index:15}
+</style></head><body>
+<div id="off">📡 অফলাইনে আছেন — আপনার এন্ট্রি সেভ থাকছে, নেট এলেই আপলোড হবে</div>
+<div id="app"></div><div id="tag" class="tag"></div>
+<script type="module">
+// ======== ধাপ ১: আপনার Firebase কনফিগ এখানে বসান ========
+const firebaseConfig = {apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",projectId:"YOUR_PROJECT",appId:"YOUR_APP_ID"};
+// ==========================================================
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signInWithPopup,GoogleAuthProvider,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,getDoc,updateDoc,deleteDoc,onSnapshot,query,orderBy,limit,arrayUnion,arrayRemove} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const fb=initializeApp(firebaseConfig),auth=getAuth(fb);
+const db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+const $=s=>document.querySelector(s),B='০১২৩৪৫৬৭৮৯';
+const bn=n=>String(n??'').replace(/\d/g,d=>B[d]);
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const ST={want:'পড়তে চাই',reading:'বর্তমানে পড়ছি',read:'পড়েছি',wish:'উইশলিস্ট'};
+const stars=n=>'★'.repeat(n||0)+'☆'.repeat(5-(n||0));
+let me=null,users={},books=[],shelf=[],feed=[],follows=[],route=['feed'],unsubs=[];
+const toast=t=>{const e=$('#tag');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)};
+function ago(t){const s=(Date.now()-t)/1e3;if(s<60)return'এইমাত্র';if(s<3600)return bn(Math.floor(s/60))+' মিনিট আগে';if(s<86400)return bn(Math.floor(s/3600))+' ঘণ্টা আগে';if(s<604800)return bn(Math.floor(s/86400))+' দিন আগে';return bn(new Date(t).toLocaleDateString('en-GB'))}
+const ava=(u,uid)=>u?.photo?`<img class="av" src="${u.photo}" onclick="go('profile','${uid}')">`:`<div class="av" onclick="go('profile','${uid}')">${esc((u?.name||'?')[0])}</div>`;
+const cover=b=>b.cover?`<img class="cv" src="${b.cover}" onclick="go('book','${b.id}')">`:`<div class="cv" onclick="go('book','${b.id}')">📚</div>`;
+// ছবি ছোট করে (ফায়ারস্টোর ১MB সীমার জন্য)
+const shrink=(file,max=360)=>new Promise(r=>{const i=new Image,fr=new FileReader;fr.onload=()=>{i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.72))};i.src=fr.result};fr.readAsDataURL(file)});
+const pick=()=>new Promise(r=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>f.files[0]&&shrink(f.files[0]).then(r);f.click()});
+// ===== থিম =====
+const COL=['#f2b84b','#ff7a90','#5fd3b5','#7ab8ff','#b79cff'];
+function theme(){const t=JSON.parse(localStorage.rrTheme||'{"ac":"#f2b84b","light":0}');document.body.classList.toggle('light',!!t.light);document.documentElement.style.setProperty('--ac',t.ac)}
+window.setAc=c=>{const t=JSON.parse(localStorage.rrTheme||'{"light":0}');t.ac=c;localStorage.rrTheme=JSON.stringify(t);theme()};
+window.toggleLight=()=>{const t=JSON.parse(localStorage.rrTheme||'{"ac":"#f2b84b"}');t.light=t.light?0:1;localStorage.rrTheme=JSON.stringify(t);theme()};
+theme();addEventListener('online',()=>$('#off').style.display='none');addEventListener('offline',()=>$('#off').style.display='block');
+// ===== লগইন =====
+function authView(mode='in'){
+$('#app').innerHTML=`<div class="wrap"><div class="hero"><div style="font-size:54px">📚</div><h1>রিডিং রিয়েলম</h1><p class="mu">পড়ো। ভাবো। মনে রাখো।</p></div><div class="card">
+${mode=='up'?'<input id="nm" placeholder="আপনার নাম">':''}<input id="em" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
+<button class="btn" style="width:100%;margin-top:8px" onclick="doAuth('${mode}')">${mode=='up'?'অ্যাকাউন্ট খুলুন':'লগ ইন'}</button>
+<button class="btn g" style="width:100%;margin-top:8px" onclick="doGoogle()">Google দিয়ে চালিয়ে যান</button>
+<p class="mu" style="text-align:center;cursor:pointer" onclick="authView('${mode=='in'?'up':'in'}')">${mode=='in'?'নতুন? সাইন আপ করুন':'আগে থেকেই অ্যাকাউন্ট আছে? লগ ইন করুন'}</p></div></div>`}
+window.authView=authView;
+const errBn=e=>({'auth/invalid-credential':'ইমেইল বা পাসওয়ার্ড ভুল','auth/email-already-in-use':'এই ইমেইলে অ্যাকাউন্ট আছে','auth/weak-password':'পাসওয়ার্ড কমপক্ষে ৬ অক্ষর দিন','auth/invalid-email':'ইমেইল সঠিক নয়','auth/network-request-failed':'ইন্টারনেট নেই'}[e.code]||'সমস্যা হয়েছে: '+e.code);
+window.doAuth=async m=>{try{const e=$('#em').value.trim(),p=$('#pw').value;if(m=='up'){const n=$('#nm').value.trim()||e.split('@')[0],c=await createUserWithEmailAndPassword(auth,e,p);await updateProfile(c.user,{displayName:n})}else await signInWithEmailAndPassword(auth,e,p)}catch(x){toast(errBn(x))}};
+window.doGoogle=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider)}catch(x){toast(errBn(x))}};
+window.logout=()=>signOut(auth);
+// ===== শুরু =====
+onAuthStateChanged(auth,async u=>{unsubs.forEach(f=>f());unsubs=[];me=u;if(!u)return authView();
+const ref=doc(db,'users',u.uid);let s=await getDoc(ref).catch(()=>null);
+if(!s||!s.exists())setDoc(ref,{name:u.displayName||u.email.split('@')[0],nameLower:(u.displayName||u.email).toLowerCase(),email:u.email.toLowerCase(),photo:u.photoURL||'',bio:'',place:'',created:Date.now()},{merge:true});
+const sub=(q,fn)=>unsubs.push(onSnapshot(q,fn,()=>{}));
+sub(collection(db,'users'),s=>{users={};s.forEach(d=>users[d.id]=d.data());render()});
+sub(collection(db,'books'),s=>{books=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+sub(collection(db,'shelf'),s=>{shelf=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+sub(query(collection(db,'feed'),orderBy('at','desc'),limit(40)),s=>{feed=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+sub(collection(db,'follows'),s=>{follows=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+shell()});
+// ===== কাঠামো =====
+const TABS=[['feed','🏠 ফিড'],['search','🔎 বই খুঁজুন'],['mine','📖 আমার বই'],['people','👥 মানুষ']];
+function shell(){$('#app').innerHTML=`<header><div class="wrap"><div class="top"><h2>📚 রিডিং রিয়েলম</h2><div id="me"></div></div><div class="nav" id="nav"></div></div></header>
+<div class="menu" id="menu"></div><div class="wrap" id="view"></div><div class="modal" id="md" onclick="if(event.target==this)closeM()"><div class="sheet" id="sh"></div></div>
+<button class="btn fab" onclick="bookForm()">＋</button>`;render()}
+window.go=(...r)=>{route=r;$('#menu')?.classList.remove('show');render();scrollTo(0,0)};
+window.closeM=()=>$('#md').classList.remove('show');
+const modal=h=>{$('#sh').innerHTML=h;$('#md').classList.add('show')};
+function render(){if(!me||!$('#view'))return;const m=users[me.uid]||{name:me.displayName};
+$('#me').innerHTML=m.photo?`<img class="av" src="${m.photo}" onclick="menu()">`:`<div class="av" onclick="menu()">${esc((m.name||'?')[0])}</div>`;
+$('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${route[0]==k?'act':''}" onclick="go('${k}')">${l}</button>`).join('');
+$('#menu').innerHTML=`<a onclick="go('profile','${me.uid}')">👤 আমার প্রোফাইল</a><a onclick="go('mine')">📖 আমার বই</a><a onclick="go('people')">👥 বন্ধু ও অনুসারী</a><a onclick="editProfile()">✏️ প্রোফাইল সম্পাদনা</a><a onclick="toggleLight()">🌗 আলো / অন্ধকার থিম</a><div class="sw">${COL.map(c=>`<i style="background:${c}" onclick="setAc('${c}')"></i>`).join('')}</div><a onclick="logout()">🚪 সাইন আউট</a>`;
+const v=({feed:vFeed,search:vSearch,mine:vMine,people:vPeople,profile:vProfile,book:vBook}[route[0]]||vFeed);$('#view').innerHTML=v(route[1])}
+window.menu=()=>$('#menu').classList.toggle('show');
+const bookOf=id=>books.find(b=>b.id==id)||{id,title:'(অজানা বই)'};
+// ===== ফিড =====
+function vFeed(){return `<div class="card"><input placeholder="🔎 বইয়ের নাম বা লেখক লিখুন…" onfocus="go('search')"></div>`+(feed.map(f=>{const u=users[f.uid]||{name:f.uname},b=bookOf(f.bookId),liked=(f.likes||[]).includes(me.uid);
+const act=f.type=='review'?'রিভিউ লিখেছেন':f.type=='rating'?'রেটিং দিয়েছেন':'বইটি '+(ST[f.status]||'')+' তালিকায় রেখেছেন';
+return `<div class="card"><div class="row">${ava(u,f.uid)}<div class="grow"><b onclick="go('profile','${f.uid}')" style="cursor:pointer">${esc(u.name||f.uname)}</b> <span class="mu">${act} · ${ago(f.at)}</span>
+${f.rating?`<div class="star">${stars(f.rating)}</div>`:''}${f.text?`<p style="margin:6px 0">${esc(f.text)}</p>`:''}</div></div>
+<div class="row" style="margin-top:8px">${cover(b)}<div class="grow"><b>${esc(b.title)}</b><div class="mu">${esc(b.author||'')}</div></div></div>
+<div style="margin-top:8px"><button class="btn sm g" onclick="like('${f.id}',${liked})">${liked?'❤️':'🤍'} ${bn((f.likes||[]).length)}</button></div></div>`}).join('')||`<div class="card mu" style="text-align:center">এখনো কোনো আপডেট নেই। ＋ চেপে প্রথম বই যোগ করুন!</div>`)}
+window.like=(id,l)=>updateDoc(doc(db,'feed',id),{likes:l?arrayRemove(me.uid):arrayUnion(me.uid)});
+// ===== বই খোঁজা (লাইভ) =====
+const norm=s=>String(s||'').toLowerCase().normalize('NFC');
+let sq='';
+function vSearch(){return `<div class="card"><input id="q" placeholder="বাংলা বা ইংরেজিতে লিখুন…" value="${esc(sq)}" oninput="sq=this.value;drawRes()" autofocus><div class="mu">ডেটাবেজে ${bn(books.length)}টি বই আছে</div></div><div id="res"></div>`+setTimeout(drawRes)&&''}
+window.drawRes=()=>{const t=norm(sq).split(/\s+/).filter(Boolean),r=!t.length?books.slice(-20).reverse():books.filter(b=>{const h=norm(b.title+' '+b.author+' '+b.publisher+' '+b.genre);return t.every(x=>h.includes(x))}).slice(0,40);
+$('#res').innerHTML=r.map(b=>`<div class="card row">${cover(b)}<div class="grow"><b>${esc(b.title)}</b><div class="mu">${esc(b.author||'')} ${b.publisher?'· '+esc(b.publisher):''}</div><div style="margin-top:8px">${stBtns(b)}</div></div></div>`).join('')||`<div class="card mu" style="text-align:center">বইটি পাওয়া যায়নি। <a style="color:var(--ac)" onclick="bookForm()">নতুন বই যোগ করুন</a></div>`};
+const my=bid=>shelf.find(s=>s.id==me.uid+'_'+bid);
+const stBtns=b=>Object.entries(ST).map(([k,l])=>`<button class="btn sm g ${my(b.id)?.status==k?'on':''}" onclick="setSt('${b.id}','${k}')">${l}</button>`).join(' ');
+window.setSt=async(bid,st)=>{const b=bookOf(bid),old=my(bid),u=users[me.uid]||{};
+await setDoc(doc(db,'shelf',me.uid+'_'+bid),{uid:me.uid,bookId:bid,status:st,rating:old?.rating||0,review:old?.review||'',updated:Date.now()},{merge:true});
+setDoc(doc(db,'feed',me.uid+'_'+bid+'_'+Date.now()),{uid:me.uid,uname:u.name||'',bookId:bid,type:'status',status:st,at:Date.now(),likes:[]});toast('✓ '+ST[st]);};
+// ===== বইয়ের পাতা =====
+function vBook(id){const b=bookOf(id),o=my(id),revs=shelf.filter(s=>s.bookId==id&&(s.review||s.rating)),avg=revs.filter(s=>s.rating).length?(revs.reduce((a,s)=>a+(s.rating||0),0)/revs.filter(s=>s.rating).length).toFixed(1):'—';
+return `<div class="card"><div class="row">${b.cover?`<img class="cv big" src="${b.cover}">`:'<div class="cv big">📚</div>'}<div class="grow"><h2>${esc(b.title)}</h2><div class="mu">${esc(b.author||'')}</div><div class="star">★ ${bn(avg)}</div>
+<div class="mu">${b.publisher?'প্রকাশনী: '+esc(b.publisher)+'<br>':''}${b.pages?'পৃষ্ঠা: '+bn(b.pages)+'<br>':''}${b.year?'প্রকাশকাল: '+bn(b.year)+'<br>':''}${b.genre?'<span class="chip">'+esc(b.genre)+'</span>':''}</div></div></div>
+${b.summary?`<p>${esc(b.summary)}</p>`:''}<div>${stBtns(b)}</div><div style="margin-top:10px"><b>আপনার রেটিং:</b> <span class="star s">${[1,2,3,4,5].map(n=>`<span onclick="rate('${id}',${n})">${n<=(o?.rating||0)?'★':'☆'}</span>`).join('')}</span></div>
+<textarea id="rv" rows="3" placeholder="আপনার রিভিউ লিখুন…">${esc(o?.review||'')}</textarea><button class="btn" onclick="saveRev('${id}')">রিভিউ সেভ করুন</button>
+<button class="btn g sm" onclick="bookForm('${id}')" style="margin-left:6px">✏️ তথ্য সংশোধন</button></div>
+<h3 style="margin:18px 0 6px">সবার রিভিউ (${bn(revs.length)})</h3>`+revs.map(s=>{const u=users[s.uid]||{};return `<div class="card"><div class="row">${ava(u,s.uid)}<div class="grow"><b>${esc(u.name||'')}</b> <span class="star">${stars(s.rating)}</span><p style="margin:4px 0">${esc(s.review||'')}</p></div></div></div>`}).join('')}
+window.rate=async(bid,n)=>{await setSt(bid,my(bid)?.status||'read');await updateDoc(doc(db,'shelf',me.uid+'_'+bid),{rating:n});setDoc(doc(db,'feed',me.uid+'_r'+bid+'_'+Date.now()),{uid:me.uid,uname:users[me.uid]?.name||'',bookId:bid,type:'rating',rating:n,at:Date.now(),likes:[]})};
+window.saveRev=async bid=>{const t=$('#rv').value.trim();if(!my(bid))await setSt(bid,'read');await updateDoc(doc(db,'shelf',me.uid+'_'+bid),{review:t});if(t)setDoc(doc(db,'feed',me.uid+'_v'+bid+'_'+Date.now()),{uid:me.uid,uname:users[me.uid]?.name||'',bookId:bid,type:'review',text:t,rating:my(bid)?.rating||0,at:Date.now(),likes:[]});toast('✓ রিভিউ সেভ হয়েছে')};
+// ===== আমার বই =====
+let mf='reading';
+function vMine(){return `<div class="nav">${Object.entries(ST).map(([k,l])=>`<button class="${mf==k?'act':''}" onclick="mf='${k}';render()">${l} (${bn(shelf.filter(s=>s.uid==me.uid&&s.status==k).length)})</button>`).join('')}</div>`+shelfList(me.uid,mf)}
+const shelfList=(uid,st)=>shelf.filter(s=>s.uid==uid&&s.status==st).map(s=>{const b=bookOf(s.bookId);return `<div class="card row">${cover(b)}<div class="grow"><b>${esc(b.title)}</b><div class="mu">${esc(b.author||'')}</div>${s.rating?`<div class="star">${stars(s.rating)}</div>`:''}</div></div>`}).join('')||`<div class="card mu" style="text-align:center">এখানে কোনো বই নেই</div>`;
+// ===== মানুষ খোঁজা / ফলো =====
+let pq='';
+function vPeople(){const t=norm(pq),r=t?Object.entries(users).filter(([i,u])=>i!=me.uid&&norm(u.name+' '+u.email).includes(t)):Object.entries(users).filter(([i])=>i!=me.uid).slice(0,15);
+return `<div class="card"><input placeholder="নাম বা ইমেইল দিয়ে খুঁজুন…" value="${esc(pq)}" oninput="pq=this.value;render();this.focus()"></div>`+r.map(([i,u])=>`<div class="card row">${ava(u,i)}<div class="grow"><b onclick="go('profile','${i}')" style="cursor:pointer">${esc(u.name)}</b><div class="mu">${esc(u.place||'')}</div></div>${followBtn(i)}</div>`).join('')}
+const isF=i=>follows.some(f=>f.id==me.uid+'_'+i);
+const followBtn=i=>`<button class="btn sm ${isF(i)?'g':''}" onclick="toggleFollow('${i}')">${isF(i)?'ফলো করছেন ✓':'ফলো করুন'}</button>`;
+window.toggleFollow=i=>isF(i)?deleteDoc(doc(db,'follows',me.uid+'_'+i)):setDoc(doc(db,'follows',me.uid+'_'+i),{from:me.uid,to:i,at:Date.now()});
+// ===== প্রোফাইল =====
+let pt='reading';
+function vProfile(uid){const u=users[uid]||{name:'…'},mine=uid==me.uid,rd=shelf.filter(s=>s.uid==uid&&s.status=='read').length,rv=shelf.filter(s=>s.uid==uid&&s.review);
+return `<div class="pf">${u.photo?`<img class="av" src="${u.photo}">`:`<div class="av">${esc((u.name||'?')[0])}</div>`}<h2>${esc(u.name)}</h2><div class="mu">${esc(u.place||'')} ${mine?'· '+esc(u.email||''):''}</div><p>${esc(u.bio||'')}</p>
+<div>${mine?'<button class="btn sm" onclick="editProfile()">✏️ সম্পাদনা</button>':followBtn(uid)}</div>
+<div class="mu" style="margin-top:8px">পড়েছেন ${bn(rd)} · রিভিউ ${bn(rv.length)} · অনুসারী ${bn(follows.filter(f=>f.to==uid).length)} · অনুসরণ ${bn(follows.filter(f=>f.from==uid).length)}</div></div>
+<div class="nav">${Object.entries(ST).map(([k,l])=>`<button class="${pt==k?'act':''}" onclick="pt='${k}';render()">${l}</button>`).join('')}<button class="${pt=='rev'?'act':''}" onclick="pt='rev';render()">রিভিউ</button></div>`+
+(pt=='rev'?rv.map(s=>`<div class="card"><b>${esc(bookOf(s.bookId).title)}</b> <span class="star">${stars(s.rating)}</span><p>${esc(s.review)}</p></div>`).join(''):shelfList(uid,pt))}
+window.editProfile=()=>{const u=users[me.uid]||{};$('#menu').classList.remove('show');modal(`<h3>প্রোফাইল সম্পাদনা</h3><div class="pf"><div class="btn g sm" onclick="pickPhoto()">🖼️ গ্যালারি থেকে ছবি</div><img id="pp" class="av" style="display:${u.photo?'block':'none'};margin-top:8px" src="${u.photo||''}"></div>
+<input id="pn" placeholder="নাম" value="${esc(u.name||'')}"><input id="pl" placeholder="কোথায় থাকেন" value="${esc(u.place||'')}"><textarea id="pb" rows="3" placeholder="আপনার সম্পর্কে">${esc(u.bio||'')}</textarea><button class="btn" onclick="saveProfile()">সেভ করুন</button>`)};
+let newPhoto=null;window.pickPhoto=async()=>{newPhoto=await pick();$('#pp').src=newPhoto;$('#pp').style.display='block'};
+window.saveProfile=()=>{const n=$('#pn').value.trim(),d={name:n,nameLower:n.toLowerCase(),place:$('#pl').value.trim(),bio:$('#pb').value.trim()};if(newPhoto)d.photo=newPhoto;updateDoc(doc(db,'users',me.uid),d);newPhoto=null;closeM();toast('✓ প্রোফাইল সেভ হয়েছে')};
+// ===== বই যোগ / সংশোধন (ম্যানুয়াল) =====
+let bc=null;
+window.bookForm=id=>{const b=id?bookOf(id):{};bc=b.cover||null;modal(`<h3>${id?'বইয়ের তথ্য সংশোধন':'নতুন বই যোগ করুন'}</h3><div class="pf"><div class="btn g sm" onclick="pickCover()">🖼️ প্রচ্ছদ (গ্যালারি)</div><br><img id="bcv" class="cv big" style="display:${b.cover?'block':'none'};margin:8px auto" src="${b.cover||''}"></div>
+<input id="bt" placeholder="বইয়ের নাম *" value="${esc(b.title||'')}"><input id="ba" placeholder="লেখক" value="${esc(b.author||'')}"><input id="bp" placeholder="প্রকাশনী" value="${esc(b.publisher||'')}">
+<div class="row"><input id="bg" type="number" placeholder="পৃষ্ঠা" value="${b.pages||''}"><input id="by" type="number" placeholder="মুদ্রণ সাল" value="${b.year||''}"></div>
+<input id="bj" placeholder="জনরা" value="${esc(b.genre||'')}"><textarea id="bs" rows="3" placeholder="বইটি সম্পর্কে কিছু লাইন">${esc(b.summary||'')}</textarea><button class="btn" onclick="saveBook('${id||''}')">সেভ করুন</button>`)};
+window.pickCover=async()=>{bc=await pick();$('#bcv').src=bc;$('#bcv').style.display='block'};
+window.saveBook=async id=>{const t=$('#bt').value.trim();if(!t)return toast('বইয়ের নাম দিন');const d={title:t,author:$('#ba').value.trim(),publisher:$('#bp').value.trim(),pages:+$('#bg').value||0,year:+$('#by').value||0,genre:$('#bj').value.trim(),summary:$('#bs').value.trim(),cover:bc||'',by:me.uid,created:Date.now()};
+const bid=id||'b'+Date.now();if(id)delete d.created,delete d.by;await setDoc(doc(db,'books',bid),d,{merge:true});closeM();toast('✓ বই সেভ হয়েছে');if(!id)go('book',bid)};
+// সব ফাংশন window-এ
+Object.assign(window,{go,authView});window.sq=sq;
+Object.defineProperty(window,'sq',{get:()=>sq,set:v=>sq=v});Object.defineProperty(window,'pq',{get:()=>pq,set:v=>pq=v});
+Object.defineProperty(window,'mf',{get:()=>mf,set:v=>mf=v});Object.defineProperty(window,'pt',{get:()=>pt,set:v=>pt=v});
+</script></body></html>
