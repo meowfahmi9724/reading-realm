@@ -307,7 +307,7 @@ const MON=['জানুয়ারি','ফেব্রুয়ারি','�
 const fmtU=t=>{if(!t)return'';const d=new Date(t),n=new Date(),sec=(n-t)/1e3,dy=(a,b)=>Math.round((new Date(a.getFullYear(),a.getMonth(),a.getDate())-new Date(b.getFullYear(),b.getMonth(),b.getDate()))/864e5);
 if(sec<60)return'এইমাত্র';if(sec<3600)return bn(Math.floor(sec/60))+' মিনিট আগে';if(sec<86400)return bn(Math.floor(sec/3600))+' ঘণ্টা আগে';const k=dy(n,d);if(k<=1)return'গতকাল, '+t12(nowT(d));if(k<=3)return bn(k)+' দিন আগে, '+t12(nowT(d));return bn(d.getDate())+' '+MON[d.getMonth()]+(d.getFullYear()!=n.getFullYear()?' '+bn(d.getFullYear()):'')+', '+t12(nowT(d))};
 let prevR=['feed'];
-window.bookBack=()=>go(...(prevR&&prevR[0]!='book'?prevR:['feed']));
+window.bookBack=()=>navBack();
 const hb=()=>{try{return localStorage.rrShow!='1'}catch(e){return true}};
 const H=v=>hb()?'••••••':tk(v);
 window.togHide=()=>{try{localStorage.rrShow=hb()?'1':'0'}catch(e){}render()};
@@ -365,16 +365,22 @@ function shell(){$('#app').innerHTML=`<header><div class="wrap"><div class="top"
 window.sv=(k,v,d)=>{if(k=='mf')mf=v;else if(k=='pt')pt=v;else if(k=='em')em=v;else if(k=='pq')pq=v;else if(k=='sq')sq=v;else if(k=='xq')xq=v;else if(k=='xa')xa=v;d?drawRes():render()};
 window.render=render;
 // ===== অটো আপডেট বিজ্ঞপ্তি (প্রতিবার নতুন সংস্করণে APP_VER ও CHANGES বদলাবে) =====
-const APP_VER='2026-12-09-11';
-const CHANGES=["নতুন \"আরও\" পাতা, প্রোফাইলে অ্যাক্টিভিটি আগে, ⋮ থেকে সম্পাদনা/মুছুন।","বর্তমানে পড়ছি বইয়ে পৃষ্ঠা ও শতাংশ, প্রতিটি বইয়ে শেষ আপডেটের সময়।","সার্চে খুঁজুন বোতাম, ফিড ও সংগ্রহ ও ফর্ম নতুন প্রিমিয়াম ডিজাইন।","রকমারি থেকে লেখক, জনরা, ফ্ল্যাপ, পৃষ্ঠা অটো বসবে।"];
+const APP_VER='2026-12-10-1';
+const CHANGES=["ফোনের ব্যাক বাটন এখন আগের পাতায় ফেরে, লেখকের পাতায় ফিরে যান বোতাম।","বাজেটের খাতে চাপলে কী কী খরচ হয়েছে দেখা যায়।","বইয়ের দাম খরচে কাটা এখন ঐচ্ছিক, সংগ্রহ থেকে পরে খরচে যোগ করা যায়।","লেখক ও অনুবাদক আলাদা দেখায়, একাধিক জনরা আলাদা গোনা হয়।"];
 const showUpd=(ver,ch)=>{if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.className='card';d.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;z-index:99;box-shadow:0 8px 30px #0006';d.innerHTML='<b>🆕 নতুন আপডেট এসেছে</b><ul style=\"margin:6px 0 10px;padding-left:18px\">'+ch.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button class=\"btn\" onclick=\"doUpdate()\">আপডেট করুন</button> <button class=\"btn g sm\" onclick=\"this.closest(\'#upd\').remove()\">পরে</button>';document.body.appendChild(d)};
 window.doUpdate=async()=>{try{const r=await navigator.serviceWorker?.getRegistrations();for(const x of r||[])await x.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()};
 const chkUpd=async()=>{try{const t=await(await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'})).text();const v=(t.match(/const APP_VER='([^']+)'/)||[])[1];if(v&&v!=APP_VER){let ch=[];try{ch=JSON.parse((t.match(/const CHANGES=(\[.*?\]);/)||[])[1])}catch(e){}showUpd(v,ch)}}catch(e){}};
 setTimeout(chkUpd,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});
-window.go=(...r)=>{if(route&&route[0]!='book')prevR=route;if(r[0]=='profile')pt='act';if(r[0]=='chats'||r[0]=='chat')localStorage.rrChatSeen=Date.now();route=r;$('#menu')?.classList.remove('show');render();scrollTo(0,0)};
+let nBusy=0,nPend=null,nInit=0;
+const nPush=r=>{try{history.pushState({r,i:((history.state&&typeof history.state.i=='number')?history.state.i:0)+1},'')}catch(e){}};
+window.go=(...r)=>{const pv=route;if(route&&route[0]!='book')prevR=route;if(r[0]=='profile')pt='act';if(r[0]=='chats'||r[0]=='chat')localStorage.rrChatSeen=Date.now();
+if(!nInit){nInit=1;try{history.replaceState({r:pv,i:0},'')}catch(e){}}
+route=r;if(JSON.stringify(pv)!=JSON.stringify(r)){if(nBusy)nPend=r;else nPush(r)}
+$('#menu')?.classList.remove('show');render();scrollTo(0,0)};
 let mOpen=false;
-window.closeM=()=>{$('#md').classList.remove('show');if(mOpen){mOpen=false;try{if(history.state&&history.state.m)history.back()}catch(e){}}};
-addEventListener('popstate',()=>{if(mOpen){mOpen=false;$('#md').classList.remove('show')}});
+window.closeM=()=>{$('#md').classList.remove('show');if(mOpen){mOpen=false;try{if(history.state&&history.state.m){nBusy=1;history.back();setTimeout(()=>{if(nBusy){nBusy=0;if(nPend){nPush(nPend);nPend=null}}},500)}}catch(e){nBusy=0}}};
+addEventListener('popstate',e=>{if(nBusy){nBusy=0;mOpen=false;$('#md').classList.remove('show');if(nPend){nPush(nPend);nPend=null}return}if(mOpen){mOpen=false;$('#md').classList.remove('show');return}const s=e.state;if(s&&s.r&&JSON.stringify(s.r)!=JSON.stringify(route)){route=s.r;$('#menu')?.classList.remove('show');render();scrollTo(0,0)}});
+window.navBack=()=>{if(history.state&&history.state.i>0)history.back();else go('feed')};
 const modal=h=>{$('#sh').innerHTML='<button class="xb" onclick="closeM()" aria-label="বন্ধ করুন">✕</button><div class="sb">'+h+'</div>';$('#md').classList.add('show');if(!mOpen){mOpen=true;try{history.pushState({m:1},'')}catch(e){}}};
 function render(){if(!me||!$('#view'))return;const m=users[me.uid]||{name:me.displayName};
 $('#me').innerHTML=me.guest?'<button class="btn sm" onclick="authView(\'in\')">লগ ইন</button>':m.photo?`<img class="av" src="${m.photo}" onclick="menu()">`:`<div class="av" onclick="menu()">${esc((m.name||'?')[0])}</div>`;
@@ -591,7 +597,7 @@ const AUT=new Set(),auFill=async(name,id)=>{if(AUT.has(id)||!me||me.guest)return
 const watchAu=name=>{const id=aid_(name);if(!id||AU[id])return;AU[id]={};
 onSnapshot(doc(db,'authors',id),s=>{if(s.exists()){AU[id]=s.data();if(!AU[id].bio&&!AU[id].photo)auFill(name,id);return render()}if(s.metadata.fromCache)return;auFill(name,id)},()=>{delete AU[id]})};
 function vAuthor(name){watchAu(name);const id=aid_(name),a=AU[id]||{},L=books.filter(b=>(!b.priv||b.by==me.uid)&&String(b.author||'').split(',').some(x=>aid_(x)==id)).sort((x,y)=>(x.year||9999)-(y.year||9999)||x.title.localeCompare(y.title,'bn'));
-return `<div class="card" style="text-align:center">${a.photo?`<img class="auph" src="${esc(a.photo)}" alt="">`:`<div class="auph">${esc(name[0])}</div>`}<h2>${esc(name)}</h2><p class="mu">${esc(a.bio?(a.bio.length>=600&&a.bio.lastIndexOf('।')>0?a.bio.slice(0,a.bio.lastIndexOf('।')+1):a.bio):'পরিচিতি এখনো পাওয়া যায়নি।')}</p>${me.guest?'':`<button class="btn sm g" data-n="${esc(name)}" onclick="auPhoto(this.dataset.n)">ছবি বদলান</button> <button class="btn sm g" data-n="${esc(name)}" onclick="auBio(this.dataset.n)">পরিচিতি সম্পাদনা</button>`}</div>`+L.map((b,i)=>{const s=my(b.id)?.status;return `<div class="card" onclick="go('book','${b.id}')" style="cursor:pointer;display:flex;gap:12px">${b.cover?`<img class="cv" style="width:54px;height:80px" src="${b.cover}">`:''}<div class="grow"><b>${bn(i+1)}. ${esc(b.title)}</b>${s?`<div><span class="chip">${ST[s]}</span></div>`:me.guest?'':`<div class="chips">${Object.keys(ST).map(k=>`<button onclick="event.stopPropagation();setSt('${b.id}','${k}')">${ST[k]}</button>`).join('')}</div>`}</div></div>`}).join('')}
+return `<div class="card" style="text-align:center"><div style="text-align:left;margin-bottom:8px"><button class="btn sm g" onclick="navBack()">‹ ফিরে যান</button></div>${a.photo?`<img class="auph" src="${esc(a.photo)}" alt="">`:`<div class="auph">${esc(name[0])}</div>`}<h2>${esc(name)}</h2><p class="mu">${esc(a.bio?(a.bio.length>=600&&a.bio.lastIndexOf('।')>0?a.bio.slice(0,a.bio.lastIndexOf('।')+1):a.bio):'পরিচিতি এখনো পাওয়া যায়নি।')}</p>${me.guest?'':`<button class="btn sm g" data-n="${esc(name)}" onclick="auPhoto(this.dataset.n)">ছবি বদলান</button> <button class="btn sm g" data-n="${esc(name)}" onclick="auBio(this.dataset.n)">পরিচিতি সম্পাদনা</button>`}</div>`+L.map((b,i)=>{const s=my(b.id)?.status;return `<div class="card" onclick="go('book','${b.id}')" style="cursor:pointer;display:flex;gap:12px">${b.cover?`<img class="cv" style="width:54px;height:80px" src="${b.cover}">`:''}<div class="grow"><b>${bn(i+1)}. ${esc(b.title)}</b>${s?`<div><span class="chip">${ST[s]}</span></div>`:me.guest?'':`<div class="chips">${Object.keys(ST).map(k=>`<button onclick="event.stopPropagation();setSt('${b.id}','${k}')">${ST[k]}</button>`).join('')}</div>`}</div></div>`}).join('')}
 const auSave=(n,d)=>setDoc(doc(db,'authors',aid_(n)),{name:n,...d,by:me.uid,at:Date.now()},{merge:true}).then(()=>toast('✓ সেভ হয়েছে')).catch(()=>toast('সেভ হলো না'));
 window.auPhoto=async n=>auSave(n,{photo:await pick(true)});
 window.auBio=n=>{modal(`<h3>লেখক পরিচিতি</h3><textarea id="aub" rows="6" maxlength="1000">${esc(AU[aid_(n)]?.bio||'')}</textarea><button class="btn" id="aus">সেভ করুন</button>`);$('#aus').onclick=()=>{auSave(n,{bio:$('#aub').value.trim()});closeM()}};
